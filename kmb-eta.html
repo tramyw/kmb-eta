@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="九巴到站" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#111111" />
+  <title>九巴即時到站看板</title>
+  <style>
+    :root {
+      --bg: #111111;
+      --card: #1c1c1e;
+      --text: #f5f5f7;
+      --sub: #98989d;
+      --accent: #e60012; /* 九巴紅 */
+      --accent-text: #ffffff;
+      --border: #2c2c2e;
+      --eta-highlight: #32d74b;
+    }
+
+    /* 電子紙高對比風格模式 */
+    body.eink-mode {
+      --bg: #f4f4f0;
+      --card: #ffffff;
+      --text: #111111;
+      --sub: #444444;
+      --accent: #111111;
+      --accent-text: #ffffff;
+      --border: #111111;
+      --eta-highlight: #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+      background-color: var(--bg);
+      color: var(--text);
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0 12px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:active {
+      opacity: 0.7;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+
+    /* 路線卡片 */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .bus-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+    }
+
+    .route-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 62%;
+    }
+
+    .route-badge {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 20px;
+      font-weight: 900;
+      padding: 6px 10px;
+      border-radius: 8px;
+      min-width: 64px;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .stop-details {
+      overflow: hidden;
+    }
+
+    .dest-name {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-name {
+      font-size: 13px;
+      color: var(--sub);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .eta-box {
+      text-align: right;
+      min-width: 95px;
+    }
+
+    .eta-main {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--eta-highlight);
+      line-height: 1.1;
+    }
+
+    .eta-main span {
+      font-size: 13px;
+      font-weight: 600;
+      margin-left: 2px;
+    }
+
+    .eta-next {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 4px;
+    }
+
+    .del-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ff3b30;
+      color: #fff;
+      border: none;
+      font-size: 12px;
+      padding: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.edit-mode .del-btn {
+      display: flex;
+    }
+
+    /* 新增面板 */
+    .add-panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 30px;
+    }
+
+    .add-panel h2 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 16px;
+      text-transform: uppercase;
+    }
+
+    .step-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .option-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .option-item:active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .empty-hint {
+      text-align: center;
+      color: var(--sub);
+      padding: 24px 0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <h1>九巴即時到站</h1>
+      <div class="status-bar" id="statusText">準備載入資料...</div>
+    </div>
+    <div class="header-actions">
+      <button onclick="toggleEink()" title="切換電子紙黑白高對比風格">E-Ink 風格</button>
+      <button onclick="toggleEdit()" id="editBtn">編輯</button>
+      <button class="primary" onclick="refreshAll()">更新</button>
+    </div>
+  </header>
+
+  <div class="card-list" id="cardList"></div>
+
+  <div class="add-panel">
+    <h2>＋ 新增常用路線與車站</h2>
+    <div class="search-row">
+      <input type="text" id="routeInput" placeholder="輸入路線號 (例如: 1A, 968, 290X)" />
+      <button class="primary" onclick="searchRoute()">搜尋方向</button>
+    </div>
+    <div class="step-list" id="searchResult"></div>
+  </div>
+
+  <script>
+    const API_BASE = 'https://data.etabus.gov.hk/v1/transport/kmb';
+    const STORAGE_KEY = 'kmb_saved_stops_v1';
+    const THEME_KEY = 'kmb_eink_mode_v1';
+
+    // 預設範例站點（初次開啟時展示，可隨時刪除）
+    const DEFAULT_ITEMS = [
+      {
+        id: '1A-O-1-BFA3460955AC820C',
+        route: '1A',
+        bound: 'O',
+        serviceType: '1',
+        destTc: '尖沙咀碼頭',
+        stopId: 'BFA3460955AC820C',
+        stopNameTc: '旺角奶路臣街'
+      }
+    ];
+
+    let savedItems = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_ITEMS;
+    let stopNameCache = {};
+    let timer = null;
+
+    // 初始化主題
+    if (localStorage.getItem(THEME_KEY) === 'true') {
+      document.body.classList.add('eink-mode');
+    }
+
+    function toggleEink() {
+      document.body.classList.toggle('eink-mode');
+      localStorage.setItem(THEME_KEY, document.body.classList.contains('eink-mode'));
+    }
+
+    function toggleEdit() {
+      document.body.classList.toggle('edit-mode');
+      const isEdit = document.body.classList.contains('edit-mode');
+      document.getElementById('editBtn').textContent = isEdit ? '完成' : '編輯';
+    }
+
+    function saveToLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedItems));
+    }
+
+    function removeItem(index) {
+      savedItems.splice(index, 1);
+      saveToLocal();
+      renderCards();
+      refreshAll();
+    }
+
+    // 渲染卡片骨架
+    function renderCards() {
+      const list = document.getElementById('cardList');
+      if (savedItems.length === 0) {
+        list.innerHTML = '<div class="empty-hint">尚未儲存任何車站，請在下方輸入路線號碼新增。</div>';
+        return;
+      }
+
+      list.innerHTML = savedItems.map((item, idx) => `
+        <div class="bus-card" id="card-${idx}">
+          <button class="del-btn" onclick="removeItem(${idx})">✕</button>
+          <div class="route-info">
+            <div class="route-badge">${item.route}</div>
+            <div class="stop-details">
+              <div class="dest-name">往 ${item.destTc}</div>
+              <div class="stop-name">${item.stopNameTc}</div>
+            </div>
+          </div>
+          <div class="eta-box" id="eta-${idx}">
+            <div class="eta-main">--</div>
+            <div class="eta-next">載入中...</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 計算距離現在的分鐘數
+    function formatMinutes(etaIsoString) {
+      if (!etaIsoString) return null;
+      const diffMs = new Date(etaIsoString) - new Date();
+      const mins = Math.floor(diffMs / 60000);
+      if (mins <= 0) return '即將到達';
+      return `${mins}`;
+    }
+
+    // 抓取單一卡片 ETA
+    async function fetchCardEta(item, idx) {
+      const box = document.getElementById(`eta-${idx}`);
+      if (!box) return;
+      try {
+        const res = await fetch(`${API_BASE}/eta/${item.stopId}/${item.route}/${item.serviceType}`);
+        const json = await res.json();
+        const now = new Date();
+
+        // 篩選符合方向且尚未開出的班次
+        const validEtas = (json.data || [])
+          .filter(d => d.dir === item.bound && d.eta && new Date(d.eta) > new Date(now - 45000))
+          .sort((a, b) => new Date(a.eta) - new Date(b.eta));
+
+        if (validEtas.length === 0) {
+          box.innerHTML = `<div class="eta-main" style="font-size:16px;color:var(--sub)">暫無班次</div><div class="eta-next">非服務時間</div>`;
+          return;
+        }
+
+        const first = formatMinutes(validEtas[0].eta);
+        const firstHtml = first === '即將到達'
+          ? `<div class="eta-main" style="font-size:20px;">即將到達</div>`
+          : `<div class="eta-main">${first}<span>分鐘</span></div>`;
+
+        const nextMins = validEtas.slice(1, 3).map(e => {
+          const m = formatMinutes(e.eta);
+          return m === '即將到達' ? '即將' : `${m}分`;
+        });
+
+        const nextHtml = nextMins.length > 0
+          ? `下班：${nextMins.join(' / ')}`
+          : (validEtas[0].rmk_tc || '尾班車');
+
+        box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="eta-main" style="font-size:15px;">連線失敗</div><div class="eta-next">請檢查網絡</div>`;
+      }
+    }
+
+    // 更新全部卡片
+    async function refreshAll() {
+      const statusEl = document.getElementById('statusText');
+      statusEl.textContent = '正在更新即時數據...';
+      await Promise.all(savedItems.map((item, idx) => fetchCardEta(item, idx)));
+      const nowStr = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      statusEl.textContent = `最後更新：${nowStr}（每 30 秒自動刷新）`;
+    }
+
+    // 步驟一：搜尋路線方向
+    async function searchRoute() {
+      const route = document.getElementById('routeInput').value.trim().toUpperCase();
+      const resultBox = document.getElementById('searchResult');
+      if (!route) return;
+
+      resultBox.innerHTML = '<div class="empty-hint">搜尋路線方向中...</div>';
+      try {
+        const res = await fetch(`${API_BASE}/route/`);
+        const json = await res.json();
+        const matches = (json.data || []).filter(r => r.route === route);
+
+        if (matches.length === 0) {
+          resultBox.innerHTML = `<div class="empty-hint">找不到路線「${route}」，請確認號碼。</div>`;
+          return;
+        }
+
+        resultBox.innerHTML = matches.map(m => `
+          <div class="option-item" onclick="loadRouteStops('${m.route}', '${m.bound}', '${m.service_type}', '${m.dest_tc}')">
+            <span><strong>${m.route}</strong> 往 ${m.dest_tc} ${m.service_type !== '1' ? '(特別班)' : ''}</span>
+            <span>選擇車站 ›</span>
+          </div>
+        `).join('');
+      } catch (e) {
+        resultBox.innerHTML = '<div class="empty-hint">API 讀取失敗，請稍後再試。</div>';
+      }
+    }
+
+    // 步驟二：載入該方向的所有分站
+    async function loadRouteStops(route, bound, serviceType, destTc) {
+      const resultBox = document.getElementById('searchResult');
+      const dirWord = bound === 'O' ? 'outbound' : 'inbound';
+      resultBox.innerHTML = '<div class="empty-hint">載入沿途車站列表...</div>';
+
+      try {
+        // 預先抓取全港車站對照表（若尚未快取）
+        if (Object.keys(stopNameCache).length === 0) {
+          const allStopsRes = await fetch(`${API_BASE}/stop`);
+          const allStopsJson = await allStopsRes.json();
+          (allStopsJson.data || []).forEach(s => {
+            stopNameCache[s.stop] = s.name_tc;
+          });
+        }
+
+        const res = await fetch(`${API_BASE}/route-stop/${route}/${dirWord}/${serviceType}`);
+        const json = await res.json();
+        const stops = json.data || [];
+
+        resultBox.innerHTML = stops.map(s => {
+          const name = stopNameCache[s.stop] || s.stop;
+          return `
+            <div class="option-item" onclick="addSavedStop('${route}', '${bound}', '${serviceType}', '${destTc}', '${s.stop}', '${name.replace(/'/g, "\\'")}')">
+              <span>${s.seq}. ${name}</span>
+              <span>＋ 加入</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        resultBox.innerHTML = '<div class="empty-hint">無法載入分站列表。</div>';
+      }
+    }
+
+    // 步驟三：儲存選定車站
+    function addSavedStop(route, bound, serviceType, destTc, stopId, stopNameTc) {
+      savedItems.push({ route, bound, serviceType, destTc, stopId, stopNameTc });
+      saveToLocal();
+      document.getElementById('searchResult').innerHTML = `<div class="empty-hint" style="color:var(--eta-highlight)">✓ 已加入「${route} - ${stopNameTc}」</div>`;
+      document.getElementById('routeInput').value = '';
+      renderCards();
+      refreshAll();
+    }
+
+    // 啟動應用程式與定時器
+    renderCards();
+    refreshAll();
+    timer = setInterval(refreshAll, 30000);
+
+    // 支援按 Enter 搜尋
+    document.getElementById('routeInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') searchRoute();
+    });
+  </script>
+</body>
+</html>
