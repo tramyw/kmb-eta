@@ -1,505 +1,919 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="九巴到站" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#111111" />
-  <title>九巴即時到站看板</title>
-  <style>
-    :root {
-      --bg: #111111;
-      --card: #1c1c1e;
-      --text: #f5f5f7;
-      --sub: #98989d;
-      --accent: #e60012; /* 九巴紅 */
-      --accent-text: #ffffff;
-      --border: #2c2c2e;
-      --eta-highlight: #32d74b;
-    }
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="交通時間" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>即時到站時間（巴士／輕鐵大字版）</title>
+    <style>
+        :root {
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --text: #000000;
+            --sub: #3a3a3c;
+            --accent: #d70015;
+            /* 九巴紅 */
+            --nlb-accent: #007a5e;
+            /* 嶼巴綠 */
+            --ctb-accent: #f5b800;
+            /* 城巴黃 */
+            --ctb-text: #111111;
+            --lrt-accent: #003366;
+            /* 輕鐵深藍 */
+            --accent-text: #ffffff;
+            --border: #c7c7cc;
+            --eta-highlight: #0066cc;
+            --btn-bg: #e5e5ea;
+            --region-bg: #e5e5ea;
+            --subregion-bg: #ffffff;
+        }
 
-    /* 電子紙高對比風格模式 */
-    body.eink-mode {
-      --bg: #f4f4f0;
-      --card: #ffffff;
-      --text: #111111;
-      --sub: #444444;
-      --accent: #111111;
-      --accent-text: #ffffff;
-      --border: #111111;
-      --eta-highlight: #111111;
-    }
+        body.dark-mode {
+            --bg: #000000;
+            --card: #1c1c1e;
+            --text: #ffffff;
+            --sub: #d1d1d6;
+            --accent: #ff3b30;
+            --nlb-accent: #10a37f;
+            --ctb-accent: #ffd60a;
+            --ctb-text: #000000;
+            --lrt-accent: #2b6cb0;
+            --accent-text: #ffffff;
+            --border: #48484a;
+            --eta-highlight: #32d74b;
+            --btn-bg: #2c2c2e;
+            --region-bg: #1c1c1e;
+            --subregion-bg: #121214;
+        }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
-    }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+        }
 
-    body {
-      margin: 0;
-      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
-      background-color: var(--bg);
-      color: var(--text);
-      transition: background-color 0.2s, color 0.2s;
-    }
+        body {
+            margin: 0;
+            padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom) 14px;
+            background-color: var(--bg);
+            color: var(--text);
+        }
 
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px 0 12px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0 14px 0;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 18px;
+            gap: 8px;
+        }
 
-    .title-group h1 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-    }
+        .title-group h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 900;
+        }
 
-    .status-bar {
-      font-size: 12px;
-      color: var(--sub);
-      margin-top: 4px;
-    }
+        .status-bar {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--sub);
+            margin-top: 6px;
+        }
 
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
+        .header-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
 
-    button {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+        button {
+            background: var(--btn-bg);
+            color: var(--text);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+        }
 
-    button:active {
-      opacity: 0.7;
-    }
+        button:active {
+            opacity: 0.75;
+            transform: scale(0.98);
+        }
 
-    button.primary {
-      background: var(--accent);
-      color: var(--accent-text);
-      border-color: var(--accent);
-    }
+        button.primary {
+            background: var(--accent);
+            color: var(--accent-text);
+            border-color: var(--accent);
+        }
 
-    /* 路線卡片 */
-    .card-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 24px;
-    }
+        .region-section {
+            margin-bottom: 26px;
+        }
 
-    .bus-card {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: relative;
-    }
+        .region-header {
+            background: var(--region-bg);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 14px;
+        }
 
-    .route-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      max-width: 62%;
-    }
+        .subregion-block {
+            background: var(--subregion-bg);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
 
-    .route-badge {
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 20px;
-      font-weight: 900;
-      padding: 6px 10px;
-      border-radius: 8px;
-      min-width: 64px;
-      text-align: center;
-      letter-spacing: 0.5px;
-    }
+        .subregion-title {
+            font-size: 21px;
+            font-weight: 800;
+            color: var(--eta-highlight);
+            margin: 0 0 12px 0;
+            padding-bottom: 8px;
+            border-bottom: 1.5px solid var(--border);
+        }
 
-    .stop-details {
-      overflow: hidden;
-    }
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
 
-    .dest-name {
-      font-size: 16px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+        .bus-card {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
 
-    .stop-name {
-      font-size: 13px;
-      color: var(--sub);
-      margin-top: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+        .card-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 0;
+        }
 
-    .eta-box {
-      text-align: right;
-      min-width: 95px;
-    }
+        .route-badge {
+            background: var(--accent);
+            color: var(--accent-text);
+            font-size: 28px;
+            font-weight: 900;
+            padding: 8px 10px;
+            border-radius: 12px;
+            min-width: 78px;
+            text-align: center;
+            flex-shrink: 0;
+        }
 
-    .eta-main {
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--eta-highlight);
-      line-height: 1.1;
-    }
+        .route-badge.nlb {
+            background: var(--nlb-accent);
+            color: #ffffff;
+        }
 
-    .eta-main span {
-      font-size: 13px;
-      font-weight: 600;
-      margin-left: 2px;
-    }
+        .route-badge.ctb {
+            background: var(--ctb-accent);
+            color: var(--ctb-text);
+        }
 
-    .eta-next {
-      font-size: 12px;
-      color: var(--sub);
-      margin-top: 4px;
-    }
+        .route-badge.lrt {
+            background: var(--lrt-accent);
+            color: #ffffff;
+        }
 
-    .del-btn {
-      position: absolute;
-      top: -8px;
-      right: -8px;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #ff3b30;
-      color: #fff;
-      border: none;
-      font-size: 12px;
-      padding: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
+        .stop-details {
+            flex: 1;
+            min-width: 0;
+        }
 
-    body.edit-mode .del-btn {
-      display: flex;
-    }
+        .dest-name {
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1.25;
+            word-break: break-word;
+        }
 
-    /* 新增面板 */
-    .add-panel {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 30px;
-    }
+        .stop-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--sub);
+            margin-top: 4px;
+            word-break: break-word;
+        }
 
-    .add-panel h2 {
-      margin: 0 0 12px 0;
-      font-size: 16px;
-    }
+        .card-bottom {
+            text-align: right;
+            flex-shrink: 0;
+            min-width: 112px;
+            padding-left: 10px;
+            border-left: 1.5px solid var(--border);
+        }
 
-    .search-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+        .eta-main {
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--eta-highlight);
+            line-height: 1.1;
+        }
 
-    input {
-      flex: 1;
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 16px;
-      text-transform: uppercase;
-    }
+        .eta-main span {
+            font-size: 17px;
+            font-weight: 700;
+            margin-left: 2px;
+        }
 
-    .step-list {
-      max-height: 260px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+        .eta-next {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--sub);
+            margin-top: 6px;
+            line-height: 1.3;
+        }
 
-    .option-item {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+        .empty-slot-hint {
+            color: var(--sub);
+            font-size: 17px;
+            font-weight: 600;
+            padding: 10px 4px;
+        }
 
-    .option-item:active {
-      background: var(--accent);
-      color: var(--accent-text);
-    }
+        /* 底部參數查詢器 */
+        .helper-section {
+            border-top: 2px dashed var(--border);
+            padding-top: 20px;
+            margin-top: 28px;
+            margin-bottom: 44px;
+        }
 
-    .empty-hint {
-      text-align: center;
-      color: var(--sub);
-      padding: 24px 0;
-      font-size: 14px;
-    }
-  </style>
+        .add-panel {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .add-panel.open {
+            display: block;
+        }
+
+        .add-panel h2 {
+            margin: 0 0 12px 0;
+            font-size: 20px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        select,
+        input {
+            background: var(--bg);
+            color: var(--text);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        input {
+            flex: 1;
+            text-transform: uppercase;
+            min-width: 0;
+        }
+
+        .step-list {
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-item {
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .code-snippet-box {
+            margin-top: 12px;
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 14px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            word-break: break-all;
+            user-select: all;
+        }
+    </style>
 </head>
+
 <body>
 
-  <header>
-    <div class="title-group">
-      <h1>九巴即時到站</h1>
-      <div class="status-bar" id="statusText">準備載入資料...</div>
+    <header>
+        <div class="title-group">
+            <h1>巴士／輕鐵時間</h1>
+            <div class="status-bar" id="statusText">正在更新時間...</div>
+        </div>
+        <div class="header-actions">
+            <button class="primary" onclick="refreshAll()">立即更新</button>
+            <button onclick="toggleTheme()" style="font-size:15px;padding:8px 12px;">黑白切換</button>
+        </div>
+    </header>
+
+    <div id="regionsContainer"></div>
+
+    <div class="helper-section">
+        <button style="width:100%;" onclick="toggleLookupPanel()">🔧 查詢路線站點參數（九巴／嶼巴／城巴／輕鐵）</button>
+        <div class="add-panel" id="lookupPanel">
+            <h2>路線與站點參數查詢器</h2>
+            <div class="search-row">
+                <select id="companySelect" onchange="onCompanyChange()">
+                    <option value="KMB">九巴 (KMB)</option>
+                    <option value="NLB">嶼巴 (NLB)</option>
+                    <option value="CTB">城巴 (CTB)</option>
+                    <option value="LRT" selected>輕鐵 (LRT)</option>
+                </select>
+                <input type="text" id="routeInput" placeholder="輸入輕鐵線 (如 751, 761P)" />
+                <button class="primary" onclick="searchRoute()">搜尋</button>
+            </div>
+            <div class="step-list" id="searchResult"></div>
+            <div id="generatedSnippet"></div>
+        </div>
     </div>
-    <div class="header-actions">
-      <button onclick="toggleEink()" title="切換電子紙黑白高對比風格">E-Ink 風格</button>
-      <button onclick="toggleEdit()" id="editBtn">編輯</button>
-      <button class="primary" onclick="refreshAll()">更新</button>
-    </div>
-  </header>
 
-  <div class="card-list" id="cardList"></div>
+    <script>
+        const KMB_API = 'https://data.etabus.gov.hk/v1/transport/kmb';
+        const NLB_API = 'https://rt.data.gov.hk/v2/transport/nlb';
+        const CTB_API = 'https://rt.data.gov.hk/v2/transport/citybus';
+        const LRT_API = 'https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule';
+        const THEME_KEY = 'bus_dark_mode_region_v4';
 
-  <div class="add-panel">
-    <h2>＋ 新增常用路線與車站</h2>
-    <div class="search-row">
-      <input type="text" id="routeInput" placeholder="輸入路線號 (例如: 1A, 968, 290X)" />
-      <button class="primary" onclick="searchRoute()">搜尋方向</button>
-    </div>
-    <div class="step-list" id="searchResult"></div>
-  </div>
+        // 常用輕鐵車站代碼表（天水圍、元朗及屯門主要轉車站）
+        const LRT_STOPS = [
+            { id: '480', name: '天富站' },
+            { id: '460', name: '天悅站' },
+            { id: '490', name: '天恆站' },
+            { id: '500', name: '濕地公園站' },
+            { id: '510', name: '天秀站' },
+            { id: '468', name: '天榮站' },
+            { id: '450', name: '銀座站' },
+            { id: '445', name: '天湖站' },
+            { id: '448', name: '天慈站' },
+            { id: '430', name: '天水圍站' },
+            { id: '435', name: '天耀站' },
+            { id: '455', name: '樂湖站' },
+            { id: '465', name: '天瑞站' },
+            { id: '520', name: '頌富站' },
+            { id: '530', name: '天逸站' },
+            { id: '550', name: '屏山站' },
+            { id: '560', name: '水邊圍站' },
+            { id: '570', name: '豐年路站' },
+            { id: '580', name: '康樂路站' },
+            { id: '590', name: '大棠路站' },
+            { id: '600', name: '元朗站' },
+            { id: '295', name: '屯門站' },
+            { id: '280', name: '市中心站' }
+        ];
 
-  <script>
-    const API_BASE = 'https://data.etabus.gov.hk/v1/transport/kmb';
-    const STORAGE_KEY = 'kmb_saved_stops_v1';
-    const THEME_KEY = 'kmb_eink_mode_v1';
+        const REGION_CONFIG = [
+            {
+                id: 'yuen-long',
+                title: '常用',
+                items: [
+                    { company: 'KMB', route: '265M', bound: 'O', serviceType: '1', destTc: '葵涌(麗瑤邨)', stopId: '63DF37D89C356A04', stopNameTc: '天悅邨' },
+                    { company: 'KMB', route: '269D', bound: 'O', serviceType: '1', destTc: '瀝源', stopId: '430C6E88A93B42DE', stopNameTc: '天富總站' },
+                    { company: 'KMB', route: '269D', bound: 'O', serviceType: '1', destTc: '瀝源', stopId: '8D56DB404D264D5A', stopNameTc: '天富苑欣富閣' },
+                    { company: 'LRT', route: '761P', destTc: '元朗', destFilter: '元朗', stopId: '480', stopNameTc: '天富站' },
+                    { company: 'LRT', route: '761P', destTc: '元朗', destFilter: '元朗', stopId: '520', stopNameTc: '頌富站' },
+                ]
+            },
+            {
+                id: 'shenzhen',
+                title: '往深圳',
+                items: [
+                    { company: 'KMB', route: 'B11', bound: 'O', serviceType: '1', destTc: '皇崗口岸', stopId: 'D834EE67780F47CD', stopNameTc: '天富總站' },
+                    { company: 'KMB', route: 'B1', bound: 'O', serviceType: '6', destTc: '落馬洲站 ‧ 福田口岸', stopId: '8D56DB404D264D5A', stopNameTc: '天富苑欣富閣' },
+                    { company: 'NLB', route: 'B2P', routeId: '33', destTc: '深圳灣口岸', stopId: '165', stopNameTc: '嘉湖山莊翠湖居' },
+                ]
+            },
+            {
+                id: 'airport',
+                title: '4. 往機場',
+                items: [{ company: 'KMB', route: 'A37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '425A05E37D050F0D', stopNameTc: '天悅邨' },
+                { company: 'KMB', route: 'E37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '65181866025B5605', stopNameTc: '天富總站' },
+                ]
+            }
+        ];
 
-    // 預設範例站點（初次開啟時展示，可隨時刪除）
-    const DEFAULT_ITEMS = [
-      {
-        id: '1A-O-1-BFA3460955AC820C',
-        route: '1A',
-        bound: 'O',
-        serviceType: '1',
-        destTc: '尖沙咀碼頭',
-        stopId: 'BFA3460955AC820C',
-        stopNameTc: '旺角奶路臣街'
-      }
-    ];
+        let kmbStopNameCache = {};
+        let cardCounter = 0;
 
-    let savedItems = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_ITEMS;
-    let stopNameCache = {};
-    let timer = null;
+        if (localStorage.getItem(THEME_KEY) === 'true') {
+            document.body.classList.add('dark-mode');
+        }
 
-    // 初始化主題
-    if (localStorage.getItem(THEME_KEY) === 'true') {
-      document.body.classList.add('eink-mode');
-    }
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem(THEME_KEY, document.body.classList.contains('dark-mode'));
+        }
 
-    function toggleEink() {
-      document.body.classList.toggle('eink-mode');
-      localStorage.setItem(THEME_KEY, document.body.classList.contains('eink-mode'));
-    }
+        function toggleLookupPanel() {
+            document.getElementById('lookupPanel').classList.toggle('open');
+        }
 
-    function toggleEdit() {
-      document.body.classList.toggle('edit-mode');
-      const isEdit = document.body.classList.contains('edit-mode');
-      document.getElementById('editBtn').textContent = isEdit ? '完成' : '編輯';
-    }
+        function onCompanyChange() {
+            const c = document.getElementById('companySelect').value;
+            const input = document.getElementById('routeInput');
+            if (c === 'LRT') input.placeholder = '輸入輕鐵線 (如 751, 761P)';
+            else if (c === 'CTB') input.placeholder = '輸入城巴線 (如 A37)';
+            else if (c === 'NLB') input.placeholder = '輸入嶼巴線 (如 B2P)';
+            else input.placeholder = '輸入九巴線 (如 269D)';
+        }
 
-    function saveToLocal() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedItems));
-    }
+        function renderBusCardHtml(item, cardId) {
+            let badgeClass = '';
+            if (item.company === 'NLB') badgeClass = 'nlb';
+            if (item.company === 'CTB') badgeClass = 'ctb';
+            if (item.company === 'LRT') badgeClass = 'lrt';
 
-    function removeItem(index) {
-      savedItems.splice(index, 1);
-      saveToLocal();
-      renderCards();
-      refreshAll();
-    }
+            const stopLabel = item.company === 'LRT' ? `輕鐵站：${item.stopNameTc}` : `車站：${item.stopNameTc}`;
 
-    // 渲染卡片骨架
-    function renderCards() {
-      const list = document.getElementById('cardList');
-      if (savedItems.length === 0) {
-        list.innerHTML = '<div class="empty-hint">尚未儲存任何車站，請在下方輸入路線號碼新增。</div>';
-        return;
-      }
-
-      list.innerHTML = savedItems.map((item, idx) => `
-        <div class="bus-card" id="card-${idx}">
-          <button class="del-btn" onclick="removeItem(${idx})">✕</button>
-          <div class="route-info">
-            <div class="route-badge">${item.route}</div>
+            return `
+        <div class="bus-card" id="card-${cardId}">
+          <div class="card-top">
+            <div class="route-badge ${badgeClass}">${item.route}</div>
             <div class="stop-details">
               <div class="dest-name">往 ${item.destTc}</div>
-              <div class="stop-name">${item.stopNameTc}</div>
+              <div class="stop-name">${stopLabel}</div>
             </div>
           </div>
-          <div class="eta-box" id="eta-${idx}">
-            <div class="eta-main">--</div>
-            <div class="eta-next">載入中...</div>
+          <div class="card-bottom">
+            <div class="eta-box" id="eta-${cardId}">
+              <div class="eta-main">載入中...</div>
+            </div>
           </div>
         </div>
-      `).join('');
-    }
-
-    // 計算距離現在的分鐘數
-    function formatMinutes(etaIsoString) {
-      if (!etaIsoString) return null;
-      const diffMs = new Date(etaIsoString) - new Date();
-      const mins = Math.floor(diffMs / 60000);
-      if (mins <= 0) return '即將到達';
-      return `${mins}`;
-    }
-
-    // 抓取單一卡片 ETA
-    async function fetchCardEta(item, idx) {
-      const box = document.getElementById(`eta-${idx}`);
-      if (!box) return;
-      try {
-        const res = await fetch(`${API_BASE}/eta/${item.stopId}/${item.route}/${item.serviceType}`);
-        const json = await res.json();
-        const now = new Date();
-
-        // 篩選符合方向且尚未開出的班次
-        const validEtas = (json.data || [])
-          .filter(d => d.dir === item.bound && d.eta && new Date(d.eta) > new Date(now - 45000))
-          .sort((a, b) => new Date(a.eta) - new Date(b.eta));
-
-        if (validEtas.length === 0) {
-          box.innerHTML = `<div class="eta-main" style="font-size:16px;color:var(--sub)">暫無班次</div><div class="eta-next">非服務時間</div>`;
-          return;
+      `;
         }
 
-        const first = formatMinutes(validEtas[0].eta);
-        const firstHtml = first === '即將到達'
-          ? `<div class="eta-main" style="font-size:20px;">即將到達</div>`
-          : `<div class="eta-main">${first}<span>分鐘</span></div>`;
+        function renderAllRegions() {
+            const container = document.getElementById('regionsContainer');
+            const allTargets = [];
+            cardCounter = 0;
 
-        const nextMins = validEtas.slice(1, 3).map(e => {
-          const m = formatMinutes(e.eta);
-          return m === '即將到達' ? '即將' : `${m}分`;
-        });
+            const html = REGION_CONFIG.map(region => {
+                let bodyHtml = '';
 
-        const nextHtml = nextMins.length > 0
-          ? `下班：${nextMins.join(' / ')}`
-          : (validEtas[0].rmk_tc || '尾班車');
+                if (Array.isArray(region.subregions) && region.subregions.length > 0) {
+                    bodyHtml = region.subregions.map(sub => {
+                        const subCards = (sub.items || []).map(item => {
+                            const cardId = `c_${cardCounter++}`;
+                            allTargets.push({ item, cardId });
+                            return renderBusCardHtml(item, cardId);
+                        }).join('');
 
-        box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
-      } catch (err) {
-        box.innerHTML = `<div class="eta-main" style="font-size:15px;">連線失敗</div><div class="eta-next">請檢查網絡</div>`;
-      }
-    }
+                        return `
+              <div class="subregion-block">
+                <h3 class="subregion-title">${sub.title}</h3>
+                <div class="card-list">
+                  ${subCards || '<div class="empty-slot-hint">尚未填入路線</div>'}
+                </div>
+              </div>
+            `;
+                    }).join('');
+                } else {
+                    const cards = (region.items || []).map(item => {
+                        const cardId = `c_${cardCounter++}`;
+                        allTargets.push({ item, cardId });
+                        return renderBusCardHtml(item, cardId);
+                    }).join('');
 
-    // 更新全部卡片
-    async function refreshAll() {
-      const statusEl = document.getElementById('statusText');
-      statusEl.textContent = '正在更新即時數據...';
-      await Promise.all(savedItems.map((item, idx) => fetchCardEta(item, idx)));
-      const nowStr = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      statusEl.textContent = `最後更新：${nowStr}（每 30 秒自動刷新）`;
-    }
-
-    // 步驟一：搜尋路線方向
-    async function searchRoute() {
-      const route = document.getElementById('routeInput').value.trim().toUpperCase();
-      const resultBox = document.getElementById('searchResult');
-      if (!route) return;
-
-      resultBox.innerHTML = '<div class="empty-hint">搜尋路線方向中...</div>';
-      try {
-        const res = await fetch(`${API_BASE}/route/`);
-        const json = await res.json();
-        const matches = (json.data || []).filter(r => r.route === route);
-
-        if (matches.length === 0) {
-          resultBox.innerHTML = `<div class="empty-hint">找不到路線「${route}」，請確認號碼。</div>`;
-          return;
-        }
-
-        resultBox.innerHTML = matches.map(m => `
-          <div class="option-item" onclick="loadRouteStops('${m.route}', '${m.bound}', '${m.service_type}', '${m.dest_tc}')">
-            <span><strong>${m.route}</strong> 往 ${m.dest_tc} ${m.service_type !== '1' ? '(特別班)' : ''}</span>
-            <span>選擇車站 ›</span>
-          </div>
-        `).join('');
-      } catch (e) {
-        resultBox.innerHTML = '<div class="empty-hint">API 讀取失敗，請稍後再試。</div>';
-      }
-    }
-
-    // 步驟二：載入該方向的所有分站
-    async function loadRouteStops(route, bound, serviceType, destTc) {
-      const resultBox = document.getElementById('searchResult');
-      const dirWord = bound === 'O' ? 'outbound' : 'inbound';
-      resultBox.innerHTML = '<div class="empty-hint">載入沿途車站列表...</div>';
-
-      try {
-        // 預先抓取全港車站對照表（若尚未快取）
-        if (Object.keys(stopNameCache).length === 0) {
-          const allStopsRes = await fetch(`${API_BASE}/stop`);
-          const allStopsJson = await allStopsRes.json();
-          (allStopsJson.data || []).forEach(s => {
-            stopNameCache[s.stop] = s.name_tc;
-          });
-        }
-
-        const res = await fetch(`${API_BASE}/route-stop/${route}/${dirWord}/${serviceType}`);
-        const json = await res.json();
-        const stops = json.data || [];
-
-        resultBox.innerHTML = stops.map(s => {
-          const name = stopNameCache[s.stop] || s.stop;
-          return `
-            <div class="option-item" onclick="addSavedStop('${route}', '${bound}', '${serviceType}', '${destTc}', '${s.stop}', '${name.replace(/'/g, "\\'")}')">
-              <span>${s.seq}. ${name}</span>
-              <span>＋ 加入</span>
+                    bodyHtml = `
+            <div class="card-list">
+              ${cards || '<div class="empty-slot-hint">尚未填入路線</div>'}
             </div>
           `;
-        }).join('');
-      } catch (e) {
-        resultBox.innerHTML = '<div class="empty-hint">無法載入分站列表。</div>';
-      }
-    }
+                }
 
-    // 步驟三：儲存選定車站
-    function addSavedStop(route, bound, serviceType, destTc, stopId, stopNameTc) {
-      savedItems.push({ route, bound, serviceType, destTc, stopId, stopNameTc });
-      saveToLocal();
-      document.getElementById('searchResult').innerHTML = `<div class="empty-hint" style="color:var(--eta-highlight)">✓ 已加入「${route} - ${stopNameTc}」</div>`;
-      document.getElementById('routeInput').value = '';
-      renderCards();
-      refreshAll();
-    }
+                return `
+          <section class="region-section">
+            <div class="region-header">
+              <span>${region.title}</span>
+            </div>
+            ${bodyHtml}
+          </section>
+        `;
+            }).join('');
 
-    // 啟動應用程式與定時器
-    renderCards();
-    refreshAll();
-    timer = setInterval(refreshAll, 30000);
+            container.innerHTML = html;
+            return allTargets;
+        }
 
-    // 支援按 Enter 搜尋
-    document.getElementById('routeInput').addEventListener('keypress', e => {
-      if (e.key === 'Enter') searchRoute();
-    });
-  </script>
+        let currentTargets = renderAllRegions();
+
+        function formatMinutesFromDiffMs(diffMs) {
+            const mins = Math.floor(diffMs / 60000);
+            if (mins <= 0) return '即將到達';
+            return `${mins}`;
+        }
+
+        // 輕鐵 (LRT) 即時到站時間
+        async function fetchLrtEta(item, box) {
+            const res = await fetch(`${LRT_API}?station_id=${encodeURIComponent(item.stopId)}`);
+            const json = await res.json();
+
+            if (json.status !== 1 || !Array.isArray(json.platform_list)) {
+                box.innerHTML = `<div class="eta-main" style="font-size:28px;color:var(--sub)">暫無班次</div><div class="eta-next">現時非服務時間</div>`;
+                return;
+            }
+
+            // 彙整所有月台符合路線號的班次（若有設定 destFilter 則一併比對終點站名稱）
+            let matchedTrains = [];
+            json.platform_list.forEach(plat => {
+                (plat.route_list || []).forEach(r => {
+                    if (r.route_no === item.route && r.stop === 0) {
+                        if (!item.destFilter || (r.dest_ch && r.dest_ch.includes(item.destFilter))) {
+                            // 解析 time_ch："即將抵達" / "正在離開" / "3 分鐘"
+                            let minsVal = 999;
+                            if (r.time_ch.includes('即將') || r.time_ch.includes('離開')) {
+                                minsVal = 0;
+                            } else {
+                                const num = parseInt(r.time_ch, 10);
+                                if (!isNaN(num)) minsVal = num;
+                            }
+                            matchedTrains.push({
+                                mins: minsVal,
+                                timeText: r.time_ch,
+                                destCh: r.dest_ch,
+                                platId: plat.platform_id,
+                                trainLength: r.train_length
+                            });
+                        }
+                    }
+                });
+            });
+
+            matchedTrains.sort((a, b) => a.mins - b.mins);
+
+            if (matchedTrains.length === 0) {
+                box.innerHTML = `<div class="eta-main" style="font-size:28px;color:var(--sub)">暫無班次</div><div class="eta-next">現時未有往該方向列車</div>`;
+                return;
+            }
+
+            const first = matchedTrains[0];
+            const platTag = `${first.platId}號月台`;
+            const firstHtml = first.mins === 0
+                ? `<div class="eta-main" style="font-size:34px;">${first.timeText}</div>`
+                : `<div class="eta-main">${first.mins}<span>分鐘後到</span></div>`;
+
+            const nextTrains = matchedTrains.slice(1, 3).map(t => (t.mins === 0 ? t.timeText : `${t.mins}分鐘`));
+            const nextHtml = nextTrains.length > 0
+                ? `${platTag} ｜ 再下一班：${nextTrains.join('、')}`
+                : `${platTag}（終點：${first.destCh}）`;
+
+            box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
+        }
+
+        // 城巴 (CTB)
+        async function fetchCtbEta(item, box) {
+            const res = await fetch(`${CTB_API}/eta/CTB/${item.stopId}/${item.route}`);
+            const json = await res.json();
+            const now = new Date();
+
+            const validEtas = (json.data || [])
+                .filter(d => d.dir === item.bound && d.eta && new Date(d.eta) > new Date(now - 45000))
+                .sort((a, b) => new Date(a.eta) - new Date(b.eta));
+
+            if (validEtas.length === 0) {
+                box.innerHTML = `<div class="eta-main" style="font-size:28px;color:var(--sub)">暫無班次</div><div class="eta-next">現時非服務時間</div>`;
+                return;
+            }
+
+            const first = formatMinutesFromDiffMs(new Date(validEtas[0].eta) - now);
+            const firstHtml = first === '即將到達'
+                ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
+                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
+
+            const nextMins = validEtas.slice(1, 3).map(e => {
+                const m = formatMinutesFromDiffMs(new Date(e.eta) - now);
+                return m === '即將到達' ? '即將' : `${m}分鐘`;
+            });
+
+            const rmk = validEtas[0].rmk_tc ? `（${validEtas[0].rmk_tc}）` : '';
+            const nextHtml = nextMins.length > 0
+                ? `再下一班：${nextMins.join('、')}${rmk}`
+                : (validEtas[0].rmk_tc || '尾班車');
+
+            box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
+        }
+
+        // 嶼巴 (NLB)
+        async function fetchNlbEta(item, box) {
+            const url = `${NLB_API}/stop.php?action=estimatedArrivals&routeId=${encodeURIComponent(item.routeId)}&stopId=${encodeURIComponent(item.stopId)}&language=zh`;
+            const res = await fetch(url);
+            const json = await res.json();
+            const now = new Date();
+
+            const arrivals = (json.estimatedArrivals || [])
+                .filter(a => a.estimatedArrivalTime)
+                .map(a => ({
+                    time: new Date(a.estimatedArrivalTime.replace(' ', 'T') + '+08:00'),
+                    noGps: a.noGPS === '1'
+                }))
+                .filter(a => a.time > new Date(now - 45000))
+                .sort((a, b) => a.time - b.time);
+
+            if (arrivals.length === 0) {
+                box.innerHTML = `<div class="eta-main" style="font-size:28px;color:var(--sub)">暫無班次</div><div class="eta-next">現時非服務時間</div>`;
+                return;
+            }
+
+            const first = formatMinutesFromDiffMs(arrivals[0].time - now);
+            const firstHtml = first === '即將到達'
+                ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
+                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
+
+            const nextMins = arrivals.slice(1, 3).map(a => {
+                const m = formatMinutesFromDiffMs(a.time - now);
+                return m === '即將到達' ? '即將' : `${m}分鐘`;
+            });
+
+            const statusNote = arrivals[0].noGps ? '（預定班次）' : '';
+            const nextHtml = nextMins.length > 0
+                ? `再下一班：${nextMins.join('、')} ${statusNote}`
+                : (statusNote || '尾班車');
+
+            box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
+        }
+
+        // 九巴 (KMB)
+        async function fetchKmbEta(item, box) {
+            const res = await fetch(`${KMB_API}/eta/${item.stopId}/${item.route}/${item.serviceType || '1'}`);
+            const json = await res.json();
+            const now = new Date();
+
+            const validEtas = (json.data || [])
+                .filter(d => d.dir === item.bound && d.eta && new Date(d.eta) > new Date(now - 45000))
+                .sort((a, b) => new Date(a.eta) - new Date(b.eta));
+
+            if (validEtas.length === 0) {
+                box.innerHTML = `<div class="eta-main" style="font-size:28px;color:var(--sub)">暫無班次</div><div class="eta-next">現時非服務時間</div>`;
+                return;
+            }
+
+            const first = formatMinutesFromDiffMs(new Date(validEtas[0].eta) - now);
+            const firstHtml = first === '即將到達'
+                ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
+                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
+
+            const nextMins = validEtas.slice(1, 3).map(e => {
+                const m = formatMinutesFromDiffMs(new Date(e.eta) - now);
+                return m === '即將到達' ? '即將' : `${m}分鐘`;
+            });
+
+            const nextHtml = nextMins.length > 0
+                ? `再下一班：${nextMins.join('、')}`
+                : (validEtas[0].rmk_tc || '尾班車');
+
+            box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
+        }
+
+        async function fetchCardEta(item, cardId) {
+            const box = document.getElementById(`eta-${cardId}`);
+            if (!box) return;
+
+            try {
+                if (item.company === 'LRT') {
+                    await fetchLrtEta(item, box);
+                } else if (item.company === 'CTB') {
+                    await fetchCtbEta(item, box);
+                } else if (item.company === 'NLB') {
+                    await fetchNlbEta(item, box);
+                } else {
+                    await fetchKmbEta(item, box);
+                }
+            } catch (err) {
+                box.innerHTML = `<div class="eta-main" style="font-size:26px;">無法連線</div><div class="eta-next">請檢查手機上網</div>`;
+            }
+        }
+
+        async function refreshAll() {
+            const statusEl = document.getElementById('statusText');
+            if (currentTargets.length === 0) {
+                statusEl.textContent = '請於程式碼填入路線';
+                return;
+            }
+            statusEl.textContent = '更新中...';
+            await Promise.all(currentTargets.map(t => fetchCardEta(t.item, t.cardId)));
+            const nowStr = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+            statusEl.textContent = `更新時間：${nowStr}`;
+        }
+
+        // 參數查詢器
+        async function searchRoute() {
+            const company = document.getElementById('companySelect').value;
+            const route = document.getElementById('routeInput').value.trim().toUpperCase();
+            const resultBox = document.getElementById('searchResult');
+            document.getElementById('generatedSnippet').innerHTML = '';
+            if (!route) return;
+
+            resultBox.innerHTML = '<div class="empty-slot-hint">搜尋中...</div>';
+
+            try {
+                if (company === 'LRT') {
+                    resultBox.innerHTML = LRT_STOPS.map(s => `
+            <div class="option-item" onclick="showLrtSnippet('${route}', '${s.id}', '${s.name}')">
+              <strong>[輕鐵 ${route}]</strong> ${s.name}（點此產生設定碼）
+            </div>
+          `).join('');
+                } else if (company === 'CTB') {
+                    const res = await fetch(`${CTB_API}/route/CTB/${route}`);
+                    const json = await res.json();
+                    const info = json.data;
+                    if (!info || !info.route) {
+                        resultBox.innerHTML = `<div class="empty-slot-hint">找不到城巴「${route}」路線</div>`;
+                        return;
+                    }
+                    resultBox.innerHTML = `
+            <div class="option-item" onclick="loadCtbStops('${info.route}', 'O', '${info.dest_tc.replace(/'/g, "\\'")}')">
+              <strong>[城巴] ${info.route}</strong> 往 ${info.dest_tc} (去程 O)
+            </div>
+            <div class="option-item" onclick="loadCtbStops('${info.route}', 'I', '${info.orig_tc.replace(/'/g, "\\'")}')">
+              <strong>[城巴] ${info.route}</strong> 往 ${info.orig_tc} (回程 I)
+            </div>
+          `;
+                } else if (company === 'NLB') {
+                    const res = await fetch(`${NLB_API}/route.php?action=list`);
+                    const json = await res.json();
+                    const matches = (json.routes || []).filter(r => r.routeNo.toUpperCase() === route);
+                    if (matches.length === 0) {
+                        resultBox.innerHTML = `<div class="empty-slot-hint">找不到大嶼山巴士「${route}」</div>`;
+                        return;
+                    }
+                    resultBox.innerHTML = matches.map(m => {
+                        const parts = m.routeName_c.split('>');
+                        const destTc = (parts[1] || m.routeName_c).trim();
+                        return `
+              <div class="option-item" onclick="loadNlbStops('${m.routeNo}', '${m.routeId}', '${destTc.replace(/'/g, "\\'")}')">
+                <strong>[嶼巴] ${m.routeNo}</strong> ${m.routeName_c}
+              </div>
+            `;
+                    }).join('');
+                } else {
+                    const res = await fetch(`${KMB_API}/route/`);
+                    const json = await res.json();
+                    const matches = (json.data || []).filter(r => r.route === route);
+                    if (matches.length === 0) {
+                        resultBox.innerHTML = `<div class="empty-slot-hint">找不到九巴「${route}」</div>`;
+                        return;
+                    }
+                    resultBox.innerHTML = matches.map(m => `
+            <div class="option-item" onclick="loadKmbStops('${m.route}', '${m.bound}', '${m.service_type}', '${m.dest_tc.replace(/'/g, "\\'")}')">
+              <strong>[九巴] ${m.route}</strong> 往 ${m.dest_tc} (${m.bound === 'O' ? '去程 O' : '回程 I'})
+            </div>
+          `).join('');
+                }
+            } catch (e) {
+                resultBox.innerHTML = '<div class="empty-slot-hint">API 讀取失敗，請重試</div>';
+            }
+        }
+
+        function showLrtSnippet(route, stopId, stopNameTc) {
+            const codeStr = `{ company: 'LRT', route: '${route}', destTc: '元朗', destFilter: '元朗', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
+            document.getElementById('generatedSnippet').innerHTML = `
+        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入對應地區（若往其他終點站可修改 destTc 與 destFilter，留空 '' 則顯示該線雙向列車）：</div>
+        <div class="code-snippet-box">${codeStr}</div>
+      `;
+        }
+
+        async function loadCtbStops(route, bound, destTc) {
+            const resultBox = document.getElementById('searchResult');
+            const dirWord = bound === 'O' ? 'outbound' : 'inbound';
+            resultBox.innerHTML = '<div class="empty-slot-hint">載入城巴沿途車站中...</div>';
+            try {
+                const res = await fetch(`${CTB_API}/route-stop/CTB/${route}/${dirWord}`);
+                const json = await res.json();
+                const stops = json.data || [];
+                const stopDetails = await Promise.all(
+                    stops.map(async s => {
+                        const sRes = await fetch(`${CTB_API}/stop/${s.stop}`);
+                        const sJson = await sRes.json();
+                        return { seq: s.seq, stopId: s.stop, nameTc: (sJson.data && sJson.data.name_tc) || s.stop };
+                    })
+                );
+                resultBox.innerHTML = stopDetails.map(s => `
+          <div class="option-item" onclick="showCtbSnippet('${route}', '${bound}', '${destTc.replace(/'/g, "\\'")}', '${s.stopId}', '${s.nameTc.replace(/'/g, "\\'")}')">
+            ${s.seq}. ${s.nameTc}（點此產生設定碼）
+          </div>
+        `).join('');
+            } catch (e) {
+                resultBox.innerHTML = '<div class="empty-slot-hint">無法載入城巴車站</div>';
+            }
+        }
+
+        async function loadNlbStops(routeNo, routeId, destTc) {
+            const resultBox = document.getElementById('searchResult');
+            resultBox.innerHTML = '<div class="empty-slot-hint">載入嶼巴車站中...</div>';
+            try {
+                const res = await fetch(`${NLB_API}/stop.php?action=list&routeId=${encodeURIComponent(routeId)}`);
+                const json = await res.json();
+                const stops = json.stops || [];
+                resultBox.innerHTML = stops.map((s, idx) => `
+          <div class="option-item" onclick="showNlbSnippet('${routeNo}', '${routeId}', '${destTc.replace(/'/g, "\\'")}', '${s.stopId}', '${s.stopName_c.replace(/'/g, "\\'")}')">
+            ${idx + 1}. ${s.stopName_c}（點此產生設定碼）
+          </div>
+        `).join('');
+            } catch (e) {
+                resultBox.innerHTML = '<div class="empty-slot-hint">無法載入嶼巴車站</div>';
+            }
+        }
+
+        async function loadKmbStops(route, bound, serviceType, destTc) {
+            const resultBox = document.getElementById('searchResult');
+            const dirWord = bound === 'O' ? 'outbound' : 'inbound';
+            resultBox.innerHTML = '<div class="empty-slot-hint">載入九巴車站中...</div>';
+            try {
+                if (Object.keys(kmbStopNameCache).length === 0) {
+                    const allStopsRes = await fetch(`${KMB_API}/stop`);
+                    const allStopsJson = await allStopsRes.json();
+                    (allStopsJson.data || []).forEach(s => { kmbStopNameCache[s.stop] = s.name_tc; });
+                }
+                const res = await fetch(`${KMB_API}/route-stop/${route}/${dirWord}/${serviceType}`);
+                const json = await res.json();
+                const stops = json.data || [];
+                resultBox.innerHTML = stops.map(s => {
+                    const name = kmbStopNameCache[s.stop] || s.stop;
+                    return `
+            <div class="option-item" onclick="showKmbSnippet('${route}', '${bound}', '${serviceType}', '${destTc.replace(/'/g, "\\'")}', '${s.stop}', '${name.replace(/'/g, "\\'")}')">
+              ${s.seq}. ${name}（點此產生設定碼）
+            </div>
+          `;
+                }).join('');
+            } catch (e) {
+                resultBox.innerHTML = '<div class="empty-slot-hint">無法載入九巴車站</div>';
+            }
+        }
+
+        function showCtbSnippet(route, bound, destTc, stopId, stopNameTc) {
+            const codeStr = `{ company: 'CTB', route: '${route}', bound: '${bound}', destTc: '${destTc}', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
+            document.getElementById('generatedSnippet').innerHTML = `
+        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入「4. 往機場」的 items: [ ... ]：</div>
+        <div class="code-snippet-box">${codeStr}</div>
+      `;
+        }
+
+        function showNlbSnippet(route, routeId, destTc, stopId, stopNameTc) {
+            const codeStr = `{ company: 'NLB', route: '${route}', routeId: '${routeId}', destTc: '${destTc}', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
+            document.getElementById('generatedSnippet').innerHTML = `
+        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入「2.3 深圳灣口岸」的 items: [ ... ]：</div>
+        <div class="code-snippet-box">${codeStr}</div>
+      `;
+        }
+
+        function showKmbSnippet(route, bound, serviceType, destTc, stopId, stopNameTc) {
+            const codeStr = `{ company: 'KMB', route: '${route}', bound: '${bound}', serviceType: '${serviceType}', destTc: '${destTc}', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
+            document.getElementById('generatedSnippet').innerHTML = `
+        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入對應地區的 items: [ ... ]：</div>
+        <div class="code-snippet-box">${codeStr}</div>
+      `;
+        }
+
+        refreshAll();
+        setInterval(refreshAll, 30000);
+
+        document.getElementById('routeInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') searchRoute();
+        });
+    </script>
 </body>
+
 </html>
