@@ -130,23 +130,6 @@
             margin-bottom: 14px;
         }
 
-        .subregion-block {
-            background: var(--subregion-bg);
-            border: 1.5px solid var(--border);
-            border-radius: 16px;
-            padding: 14px;
-            margin-bottom: 14px;
-        }
-
-        .subregion-title {
-            font-size: 21px;
-            font-weight: 800;
-            color: var(--eta-highlight);
-            margin: 0 0 12px 0;
-            padding-bottom: 8px;
-            border-bottom: 1.5px solid var(--border);
-        }
-
         .card-list {
             display: flex;
             flex-direction: column;
@@ -249,6 +232,22 @@
             line-height: 1.3;
         }
 
+        .del-btn {
+            background: #ff3b30;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 15px;
+            font-weight: 800;
+            display: none;
+            flex-shrink: 0;
+        }
+
+        body.edit-mode .del-btn {
+            display: inline-block;
+        }
+
         .empty-slot-hint {
             color: var(--sub);
             font-size: 17px;
@@ -256,12 +255,21 @@
             padding: 10px 4px;
         }
 
-        /* 底部參數查詢器 */
+        /* 底部新增與管理面板 */
         .helper-section {
             border-top: 2px dashed var(--border);
             padding-top: 20px;
             margin-top: 28px;
-            margin-bottom: 44px;
+            margin-bottom: 48px;
+        }
+
+        .manage-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .manage-row button {
+            flex: 1;
         }
 
         .add-panel {
@@ -282,6 +290,18 @@
             font-size: 20px;
         }
 
+        .field-group {
+            margin-bottom: 12px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--sub);
+        }
+
         .search-row {
             display: flex;
             gap: 8px;
@@ -290,6 +310,7 @@
 
         select,
         input {
+            width: 100%;
             background: var(--bg);
             color: var(--text);
             border: 2px solid var(--border);
@@ -299,10 +320,19 @@
             font-weight: 700;
         }
 
-        input {
+        .search-row select {
+            width: auto;
+            flex-shrink: 0;
+        }
+
+        .search-row input {
             flex: 1;
             text-transform: uppercase;
             min-width: 0;
+        }
+
+        .search-row button {
+            flex-shrink: 0;
         }
 
         .step-list {
@@ -320,18 +350,28 @@
             font-size: 17px;
             font-weight: 600;
             cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
         }
 
-        .code-snippet-box {
-            margin-top: 12px;
-            background: var(--bg);
-            border: 1.5px solid var(--border);
-            border-radius: 10px;
-            padding: 12px;
-            font-size: 14px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            word-break: break-all;
-            user-select: all;
+        .option-item:active {
+            background: var(--btn-bg);
+        }
+
+        .feedback-msg {
+            margin-top: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--eta-highlight);
+        }
+
+        .reset-row {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            text-align: right;
         }
     </style>
 </head>
@@ -352,21 +392,43 @@
     <div id="regionsContainer"></div>
 
     <div class="helper-section">
-        <button style="width:100%;" onclick="toggleLookupPanel()">🔧 查詢路線站點參數（九巴／嶼巴／城巴／輕鐵）</button>
+        <div class="manage-row">
+            <button onclick="toggleAddPanel()">＋ 新增常用路線與車站</button>
+            <button onclick="toggleEditMode()" id="editModeBtn">管理／刪除</button>
+        </div>
+
         <div class="add-panel" id="lookupPanel">
-            <h2>路線與站點參數查詢器</h2>
-            <div class="search-row">
-                <select id="companySelect" onchange="onCompanyChange()">
-                    <option value="KMB">九巴 (KMB)</option>
-                    <option value="NLB">嶼巴 (NLB)</option>
-                    <option value="CTB">城巴 (CTB)</option>
-                    <option value="LRT" selected>輕鐵 (LRT)</option>
+            <h2>新增常用路線與車站</h2>
+
+            <div class="field-group">
+                <label class="field-label" for="targetRegionSelect">1. 選擇要加入的分區</label>
+                <select id="targetRegionSelect">
+                    <option value="yuen-long">常用</option>
+                    <option value="shenzhen">往深圳</option>
+                    <option value="airport">4. 往機場</option>
                 </select>
-                <input type="text" id="routeInput" placeholder="輸入輕鐵線 (如 751, 761P)" />
-                <button class="primary" onclick="searchRoute()">搜尋</button>
             </div>
+
+            <div class="field-group">
+                <label class="field-label">2. 選擇交通工具與輸入路線號碼</label>
+                <div class="search-row">
+                    <select id="companySelect" onchange="onCompanyChange()">
+                        <option value="KMB" selected>九巴</option>
+                        <option value="NLB">嶼巴</option>
+                        <option value="CTB">城巴</option>
+                        <option value="LRT">輕鐵</option>
+                    </select>
+                    <input type="text" id="routeInput" placeholder="輸入路線 (如 269D)" />
+                    <button class="primary" onclick="searchRoute()">搜尋</button>
+                </div>
+            </div>
+
             <div class="step-list" id="searchResult"></div>
-            <div id="generatedSnippet"></div>
+            <div class="feedback-msg" id="addFeedback"></div>
+
+            <div class="reset-row">
+                <button onclick="resetToDefault()" style="font-size:14px;padding:8px 12px;">還原為預設清單</button>
+            </div>
         </div>
     </div>
 
@@ -376,6 +438,7 @@
         const CTB_API = 'https://rt.data.gov.hk/v2/transport/citybus';
         const LRT_API = 'https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule';
         const THEME_KEY = 'bus_dark_mode_region_v4';
+        const STORAGE_KEY = 'bus_saved_regions_v1';
 
         // 常用輕鐵車站代碼表（天水圍、元朗及屯門主要轉車站）
         const LRT_STOPS = [
@@ -404,7 +467,8 @@
             { id: '280', name: '市中心站' }
         ];
 
-        const REGION_CONFIG = [
+        // 預設路線清單（保留你已填好的所有路線）
+        const DEFAULT_REGION_CONFIG = [
             {
                 id: 'yuen-long',
                 title: '常用',
@@ -428,14 +492,28 @@
             {
                 id: 'airport',
                 title: '4. 往機場',
-                items: [{ company: 'KMB', route: 'A37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '425A05E37D050F0D', stopNameTc: '天悅邨' },
-                { company: 'KMB', route: 'E37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '65181866025B5605', stopNameTc: '天富總站' },
+                items: [
+                    { company: 'KMB', route: 'A37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '425A05E37D050F0D', stopNameTc: '天悅邨' },
+                    { company: 'KMB', route: 'E37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '65181866025B5605', stopNameTc: '天富總站' },
                 ]
             }
         ];
 
+        function loadRegions() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (Array.isArray(saved) && saved.length > 0) return saved;
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_REGION_CONFIG));
+        }
+
+        let regionConfig = loadRegions();
         let kmbStopNameCache = {};
         let cardCounter = 0;
+
+        function saveRegions() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(regionConfig));
+        }
 
         if (localStorage.getItem(THEME_KEY) === 'true') {
             document.body.classList.add('dark-mode');
@@ -446,8 +524,45 @@
             localStorage.setItem(THEME_KEY, document.body.classList.contains('dark-mode'));
         }
 
-        function toggleLookupPanel() {
+        function toggleAddPanel() {
             document.getElementById('lookupPanel').classList.toggle('open');
+        }
+
+        function toggleEditMode() {
+            document.body.classList.toggle('edit-mode');
+            const isEdit = document.body.classList.contains('edit-mode');
+            document.getElementById('editModeBtn').textContent = isEdit ? '完成管理' : '管理／刪除';
+        }
+
+        function deleteRouteItem(regionId, itemIndex) {
+            const region = regionConfig.find(r => r.id === regionId);
+            if (!region || !Array.isArray(region.items)) return;
+            region.items.splice(itemIndex, 1);
+            saveRegions();
+            currentTargets = renderAllRegions();
+            refreshAll();
+        }
+
+        function addRouteItemToRegion(newItem) {
+            const targetId = document.getElementById('targetRegionSelect').value;
+            const region = regionConfig.find(r => r.id === targetId);
+            if (!region) return;
+            region.items.push(newItem);
+            saveRegions();
+            currentTargets = renderAllRegions();
+            refreshAll();
+
+            document.getElementById('addFeedback').textContent =
+                `✓ 已將「${newItem.route} - ${newItem.stopNameTc}」加入「${region.title}」`;
+        }
+
+        function resetToDefault() {
+            if (!confirm('確定要還原成預設的路線清單嗎？（你在手機上手動新增的路線將會清除）')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            regionConfig = JSON.parse(JSON.stringify(DEFAULT_REGION_CONFIG));
+            currentTargets = renderAllRegions();
+            refreshAll();
+            document.getElementById('addFeedback').textContent = '已還原為預設路線清單';
         }
 
         function onCompanyChange() {
@@ -459,7 +574,7 @@
             else input.placeholder = '輸入九巴線 (如 269D)';
         }
 
-        function renderBusCardHtml(item, cardId) {
+        function renderBusCardHtml(item, regionId, itemIndex, cardId) {
             let badgeClass = '';
             if (item.company === 'NLB') badgeClass = 'nlb';
             if (item.company === 'CTB') badgeClass = 'ctb';
@@ -481,6 +596,7 @@
               <div class="eta-main">載入中...</div>
             </div>
           </div>
+          <button class="del-btn" onclick="deleteRouteItem('${regionId}', ${itemIndex})">刪除</button>
         </div>
       `;
         }
@@ -490,46 +606,21 @@
             const allTargets = [];
             cardCounter = 0;
 
-            const html = REGION_CONFIG.map(region => {
-                let bodyHtml = '';
-
-                if (Array.isArray(region.subregions) && region.subregions.length > 0) {
-                    bodyHtml = region.subregions.map(sub => {
-                        const subCards = (sub.items || []).map(item => {
-                            const cardId = `c_${cardCounter++}`;
-                            allTargets.push({ item, cardId });
-                            return renderBusCardHtml(item, cardId);
-                        }).join('');
-
-                        return `
-              <div class="subregion-block">
-                <h3 class="subregion-title">${sub.title}</h3>
-                <div class="card-list">
-                  ${subCards || '<div class="empty-slot-hint">尚未填入路線</div>'}
-                </div>
-              </div>
-            `;
-                    }).join('');
-                } else {
-                    const cards = (region.items || []).map(item => {
-                        const cardId = `c_${cardCounter++}`;
-                        allTargets.push({ item, cardId });
-                        return renderBusCardHtml(item, cardId);
-                    }).join('');
-
-                    bodyHtml = `
-            <div class="card-list">
-              ${cards || '<div class="empty-slot-hint">尚未填入路線</div>'}
-            </div>
-          `;
-                }
+            const html = regionConfig.map(region => {
+                const cards = (region.items || []).map((item, idx) => {
+                    const cardId = `c_${cardCounter++}`;
+                    allTargets.push({ item, cardId });
+                    return renderBusCardHtml(item, region.id, idx, cardId);
+                }).join('');
 
                 return `
           <section class="region-section">
             <div class="region-header">
               <span>${region.title}</span>
             </div>
-            ${bodyHtml}
+            <div class="card-list">
+              ${cards || '<div class="empty-slot-hint">尚未填入路線，可按下方「＋ 新增常用路線與車站」加入</div>'}
+            </div>
           </section>
         `;
             }).join('');
@@ -556,13 +647,11 @@
                 return;
             }
 
-            // 彙整所有月台符合路線號的班次（若有設定 destFilter 則一併比對終點站名稱）
             let matchedTrains = [];
             json.platform_list.forEach(plat => {
                 (plat.route_list || []).forEach(r => {
                     if (r.route_no === item.route && r.stop === 0) {
                         if (!item.destFilter || (r.dest_ch && r.dest_ch.includes(item.destFilter))) {
-                            // 解析 time_ch："即將抵達" / "正在離開" / "3 分鐘"
                             let minsVal = 999;
                             if (r.time_ch.includes('即將') || r.time_ch.includes('離開')) {
                                 minsVal = 0;
@@ -574,8 +663,7 @@
                                 mins: minsVal,
                                 timeText: r.time_ch,
                                 destCh: r.dest_ch,
-                                platId: plat.platform_id,
-                                trainLength: r.train_length
+                                platId: plat.platform_id
                             });
                         }
                     }
@@ -729,7 +817,7 @@
         async function refreshAll() {
             const statusEl = document.getElementById('statusText');
             if (currentTargets.length === 0) {
-                statusEl.textContent = '請於程式碼填入路線';
+                statusEl.textContent = '請新增常用路線';
                 return;
             }
             statusEl.textContent = '更新中...';
@@ -738,12 +826,12 @@
             statusEl.textContent = `更新時間：${nowStr}`;
         }
 
-        // 參數查詢器
+        // 新增常用路線搜尋與一鍵加入
         async function searchRoute() {
             const company = document.getElementById('companySelect').value;
             const route = document.getElementById('routeInput').value.trim().toUpperCase();
             const resultBox = document.getElementById('searchResult');
-            document.getElementById('generatedSnippet').innerHTML = '';
+            document.getElementById('addFeedback').textContent = '';
             if (!route) return;
 
             resultBox.innerHTML = '<div class="empty-slot-hint">搜尋中...</div>';
@@ -751,8 +839,9 @@
             try {
                 if (company === 'LRT') {
                     resultBox.innerHTML = LRT_STOPS.map(s => `
-            <div class="option-item" onclick="showLrtSnippet('${route}', '${s.id}', '${s.name}')">
-              <strong>[輕鐵 ${route}]</strong> ${s.name}（點此產生設定碼）
+            <div class="option-item" onclick="selectLrtStop('${route}', '${s.id}', '${s.name}')">
+              <span><strong>[輕鐵 ${route}]</strong> ${s.name}</span>
+              <span>揀方向 ›</span>
             </div>
           `).join('');
                 } else if (company === 'CTB') {
@@ -765,10 +854,12 @@
                     }
                     resultBox.innerHTML = `
             <div class="option-item" onclick="loadCtbStops('${info.route}', 'O', '${info.dest_tc.replace(/'/g, "\\'")}')">
-              <strong>[城巴] ${info.route}</strong> 往 ${info.dest_tc} (去程 O)
+              <span><strong>[城巴] ${info.route}</strong> 往 ${info.dest_tc}</span>
+              <span>揀車站 ›</span>
             </div>
             <div class="option-item" onclick="loadCtbStops('${info.route}', 'I', '${info.orig_tc.replace(/'/g, "\\'")}')">
-              <strong>[城巴] ${info.route}</strong> 往 ${info.orig_tc} (回程 I)
+              <span><strong>[城巴] ${info.route}</strong> 往 ${info.orig_tc}</span>
+              <span>揀車站 ›</span>
             </div>
           `;
                 } else if (company === 'NLB') {
@@ -784,7 +875,8 @@
                         const destTc = (parts[1] || m.routeName_c).trim();
                         return `
               <div class="option-item" onclick="loadNlbStops('${m.routeNo}', '${m.routeId}', '${destTc.replace(/'/g, "\\'")}')">
-                <strong>[嶼巴] ${m.routeNo}</strong> ${m.routeName_c}
+                <span><strong>[嶼巴] ${m.routeNo}</strong> ${m.routeName_c}</span>
+                <span>揀車站 ›</span>
               </div>
             `;
                     }).join('');
@@ -798,7 +890,8 @@
                     }
                     resultBox.innerHTML = matches.map(m => `
             <div class="option-item" onclick="loadKmbStops('${m.route}', '${m.bound}', '${m.service_type}', '${m.dest_tc.replace(/'/g, "\\'")}')">
-              <strong>[九巴] ${m.route}</strong> 往 ${m.dest_tc} (${m.bound === 'O' ? '去程 O' : '回程 I'})
+              <span><strong>[九巴] ${m.route}</strong> 往 ${m.dest_tc} (班次類型 ${m.service_type})</span>
+              <span>揀車站 ›</span>
             </div>
           `).join('');
                 }
@@ -807,12 +900,31 @@
             }
         }
 
-        function showLrtSnippet(route, stopId, stopNameTc) {
-            const codeStr = `{ company: 'LRT', route: '${route}', destTc: '元朗', destFilter: '元朗', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
-            document.getElementById('generatedSnippet').innerHTML = `
-        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入對應地區（若往其他終點站可修改 destTc 與 destFilter，留空 '' 則顯示該線雙向列車）：</div>
-        <div class="code-snippet-box">${codeStr}</div>
-      `;
+        // 輕鐵選定車站後選擇方向過濾並直接加入
+        function selectLrtStop(route, stopId, stopNameTc) {
+            const resultBox = document.getElementById('searchResult');
+            const commonDests = ['元朗', '天逸', '友愛', '屯門碼頭', '三聖', '雙向全部列車'];
+            resultBox.innerHTML = commonDests.map(d => {
+                const filterVal = d === '雙向全部列車' ? '' : d;
+                const labelVal = d === '雙向全部列車' ? `${route} 雙向` : d;
+                return `
+          <div class="option-item" onclick="confirmAddLrt('${route}', '${labelVal}', '${filterVal}', '${stopId}', '${stopNameTc}')">
+            <span>${stopNameTc}（往 ${d}）</span>
+            <span>＋ 加入</span>
+          </div>
+        `;
+            }).join('');
+        }
+
+        function confirmAddLrt(route, destTc, destFilter, stopId, stopNameTc) {
+            addRouteItemToRegion({
+                company: 'LRT',
+                route,
+                destTc,
+                destFilter,
+                stopId,
+                stopNameTc
+            });
         }
 
         async function loadCtbStops(route, bound, destTc) {
@@ -831,13 +943,18 @@
                     })
                 );
                 resultBox.innerHTML = stopDetails.map(s => `
-          <div class="option-item" onclick="showCtbSnippet('${route}', '${bound}', '${destTc.replace(/'/g, "\\'")}', '${s.stopId}', '${s.nameTc.replace(/'/g, "\\'")}')">
-            ${s.seq}. ${s.nameTc}（點此產生設定碼）
+          <div class="option-item" onclick="confirmAddCtb('${route}', '${bound}', '${destTc.replace(/'/g, "\\'")}', '${s.stopId}', '${s.nameTc.replace(/'/g, "\\'")}')">
+            <span>${s.seq}. ${s.nameTc}</span>
+            <span>＋ 加入</span>
           </div>
         `).join('');
             } catch (e) {
                 resultBox.innerHTML = '<div class="empty-slot-hint">無法載入城巴車站</div>';
             }
+        }
+
+        function confirmAddCtb(route, bound, destTc, stopId, stopNameTc) {
+            addRouteItemToRegion({ company: 'CTB', route, bound, destTc, stopId, stopNameTc });
         }
 
         async function loadNlbStops(routeNo, routeId, destTc) {
@@ -848,13 +965,18 @@
                 const json = await res.json();
                 const stops = json.stops || [];
                 resultBox.innerHTML = stops.map((s, idx) => `
-          <div class="option-item" onclick="showNlbSnippet('${routeNo}', '${routeId}', '${destTc.replace(/'/g, "\\'")}', '${s.stopId}', '${s.stopName_c.replace(/'/g, "\\'")}')">
-            ${idx + 1}. ${s.stopName_c}（點此產生設定碼）
+          <div class="option-item" onclick="confirmAddNlb('${routeNo}', '${routeId}', '${destTc.replace(/'/g, "\\'")}', '${s.stopId}', '${s.stopName_c.replace(/'/g, "\\'")}')">
+            <span>${idx + 1}. ${s.stopName_c}</span>
+            <span>＋ 加入</span>
           </div>
         `).join('');
             } catch (e) {
                 resultBox.innerHTML = '<div class="empty-slot-hint">無法載入嶼巴車站</div>';
             }
+        }
+
+        function confirmAddNlb(route, routeId, destTc, stopId, stopNameTc) {
+            addRouteItemToRegion({ company: 'NLB', route, routeId, destTc, stopId, stopNameTc });
         }
 
         async function loadKmbStops(route, bound, serviceType, destTc) {
@@ -873,8 +995,9 @@
                 resultBox.innerHTML = stops.map(s => {
                     const name = kmbStopNameCache[s.stop] || s.stop;
                     return `
-            <div class="option-item" onclick="showKmbSnippet('${route}', '${bound}', '${serviceType}', '${destTc.replace(/'/g, "\\'")}', '${s.stop}', '${name.replace(/'/g, "\\'")}')">
-              ${s.seq}. ${name}（點此產生設定碼）
+            <div class="option-item" onclick="confirmAddKmb('${route}', '${bound}', '${serviceType}', '${destTc.replace(/'/g, "\\'")}', '${s.stop}', '${name.replace(/'/g, "\\'")}')">
+              <span>${s.seq}. ${name}</span>
+              <span>＋ 加入</span>
             </div>
           `;
                 }).join('');
@@ -883,28 +1006,8 @@
             }
         }
 
-        function showCtbSnippet(route, bound, destTc, stopId, stopNameTc) {
-            const codeStr = `{ company: 'CTB', route: '${route}', bound: '${bound}', destTc: '${destTc}', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
-            document.getElementById('generatedSnippet').innerHTML = `
-        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入「4. 往機場」的 items: [ ... ]：</div>
-        <div class="code-snippet-box">${codeStr}</div>
-      `;
-        }
-
-        function showNlbSnippet(route, routeId, destTc, stopId, stopNameTc) {
-            const codeStr = `{ company: 'NLB', route: '${route}', routeId: '${routeId}', destTc: '${destTc}', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
-            document.getElementById('generatedSnippet').innerHTML = `
-        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入「2.3 深圳灣口岸」的 items: [ ... ]：</div>
-        <div class="code-snippet-box">${codeStr}</div>
-      `;
-        }
-
-        function showKmbSnippet(route, bound, serviceType, destTc, stopId, stopNameTc) {
-            const codeStr = `{ company: 'KMB', route: '${route}', bound: '${bound}', serviceType: '${serviceType}', destTc: '${destTc}', stopId: '${stopId}', stopNameTc: '${stopNameTc}' },`;
-            document.getElementById('generatedSnippet').innerHTML = `
-        <div style="margin-top:10px;font-weight:700;">複製以下這行貼入對應地區的 items: [ ... ]：</div>
-        <div class="code-snippet-box">${codeStr}</div>
-      `;
+        function confirmAddKmb(route, bound, serviceType, destTc, stopId, stopNameTc) {
+            addRouteItemToRegion({ company: 'KMB', route, bound, serviceType, destTc, stopId, stopNameTc });
         }
 
         refreshAll();
