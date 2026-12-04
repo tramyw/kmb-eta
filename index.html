@@ -418,13 +418,8 @@
                 <select id="targetRegionSelect">
                     <option value="yuen-long">常用</option>
                     <option value="shenzhen">往深圳</option>
-                    <option value="airport">4. 往機場</option>
+                    <option value="airport">往機場</option>
                 </select>
-            </div>
-
-            <div class="field-group">
-                <label class="field-label" for="routeUrlInput">2. 外部時刻表連結（選填，點卡片時跳轉）</label>
-                <input type="url" id="routeUrlInput" class="url-input" placeholder="例如 https://search.kmb.hk/..." />
             </div>
 
             <div class="field-group">
@@ -718,7 +713,7 @@
             const platTag = `${first.platId}號月台`;
             const firstHtml = first.mins === 0
                 ? `<div class="eta-main" style="font-size:34px;">${first.timeText}</div>`
-                : `<div class="eta-main">${first.mins}<span>分鐘後到</span></div>`;
+                : `<div class="eta-main">${first.mins}<span>分鐘</span></div>`;
 
             const nextTrains = matchedTrains.slice(1, 3).map(t => (t.mins === 0 ? t.timeText : `${t.mins}分鐘`));
             const nextHtml = nextTrains.length > 0
@@ -746,7 +741,7 @@
             const first = formatMinutesFromDiffMs(new Date(validEtas[0].eta) - now);
             const firstHtml = first === '即將到達'
                 ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
-                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
+                : `<div class="eta-main">${first}<span>分鐘</span></div>`;
 
             const nextMins = validEtas.slice(1, 3).map(e => {
                 const m = formatMinutesFromDiffMs(new Date(e.eta) - now);
@@ -785,7 +780,7 @@
             const first = formatMinutesFromDiffMs(arrivals[0].time - now);
             const firstHtml = first === '即將到達'
                 ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
-                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
+                : `<div class="eta-main">${first}<span>分鐘</span></div>`;
 
             const nextMins = arrivals.slice(1, 3).map(a => {
                 const m = formatMinutesFromDiffMs(a.time - now);
@@ -818,7 +813,7 @@
             const first = formatMinutesFromDiffMs(new Date(validEtas[0].eta) - now);
             const firstHtml = first === '即將到達'
                 ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
-                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
+                : `<div class="eta-main">${first}<span>分鐘</span></div>`;
 
             const nextMins = validEtas.slice(1, 3).map(e => {
                 const m = formatMinutesFromDiffMs(new Date(e.eta) - now);
