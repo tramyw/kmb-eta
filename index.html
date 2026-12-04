@@ -183,25 +183,32 @@
             color: #ffffff;
         }
 
-        .stop-details {
+        .route-direction {
             flex: 1;
             min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
         }
 
-        .dest-name {
-            font-size: 20px;
-            font-weight: 800;
-            line-height: 1.25;
+        .stop-from {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--text);
+            line-height: 1.2;
             word-break: break-word;
         }
 
-        .stop-name {
+        .dest-to {
+
             font-size: 16px;
             font-weight: 600;
             color: var(--sub);
-            margin-top: 4px;
+            line-height: 1.2;
             word-break: break-word;
         }
+
+
 
         .card-bottom {
             text-align: right;
@@ -335,6 +342,12 @@
             flex-shrink: 0;
         }
 
+        .url-input {
+            text-transform: none;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
         .step-list {
             max-height: 300px;
             overflow-y: auto;
@@ -410,7 +423,12 @@
             </div>
 
             <div class="field-group">
-                <label class="field-label">2. 選擇交通工具與輸入路線號碼</label>
+                <label class="field-label" for="routeUrlInput">2. 外部時刻表連結（選填，點卡片時跳轉）</label>
+                <input type="url" id="routeUrlInput" class="url-input" placeholder="例如 https://search.kmb.hk/..." />
+            </div>
+
+            <div class="field-group">
+                <label class="field-label">3. 選擇交通工具與輸入路線號碼</label>
                 <div class="search-row">
                     <select id="companySelect" onchange="onCompanyChange()">
                         <option value="KMB" selected>九巴</option>
@@ -438,7 +456,7 @@
         const CTB_API = 'https://rt.data.gov.hk/v2/transport/citybus';
         const LRT_API = 'https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule';
         const THEME_KEY = 'bus_dark_mode_region_v4';
-        const STORAGE_KEY = 'bus_saved_regions_v1';
+        const STORAGE_KEY = 'bus_saved_regions_v2';
 
         // 常用輕鐵車站代碼表（天水圍、元朗及屯門主要轉車站）
         const LRT_STOPS = [
@@ -467,7 +485,7 @@
             { id: '280', name: '市中心站' }
         ];
 
-        // 預設路線清單（保留你已填好的所有路線）
+        // 預設路線清單（帶有 url 欄位的卡片在點按時會開啟該外部連結）
         const DEFAULT_REGION_CONFIG = [
             {
                 id: 'yuen-long',
@@ -490,10 +508,26 @@
             },
             {
                 id: 'airport',
-                title: '4. 往機場',
+                title: '往機場',
                 items: [
-                    { company: 'KMB', route: 'A37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '425A05E37D050F0D', stopNameTc: '天悅邨' },
-                    { company: 'KMB', route: 'E37', bound: 'O', serviceType: '1', destTc: '機場(地面運輸中心)', stopId: '65181866025B5605', stopNameTc: '天富總站' },
+                    {
+                        company: 'KMB',
+                        route: 'A37',
+                        bound: 'O',
+                        serviceType: '1',
+                        destTc: '機場(地面運輸中心)',
+                        stopId: '425A05E37D050F0D',
+                        stopNameTc: '天悅邨'
+                    },
+                    {
+                        company: 'KMB',
+                        route: 'E37',
+                        bound: 'O',
+                        serviceType: '1',
+                        destTc: '機場(地面運輸中心)',
+                        stopId: '65181866025B5605',
+                        stopNameTc: '天富總站'
+                    },
                 ]
             }
         ];
@@ -502,7 +536,7 @@
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
                 if (Array.isArray(saved) && saved.length > 0) return saved;
-            } catch (e) {}
+            } catch (e) { }
             return JSON.parse(JSON.stringify(DEFAULT_REGION_CONFIG));
         }
 
@@ -544,6 +578,10 @@
 
         function addRouteItemToRegion(newItem) {
             const targetId = document.getElementById('targetRegionSelect').value;
+            const customUrl = document.getElementById('routeUrlInput').value.trim();
+            if (customUrl) {
+                newItem.url = customUrl;
+            }
             const region = regionConfig.find(r => r.id === targetId);
             if (!region) return;
             region.items.push(newItem);
@@ -552,7 +590,7 @@
             refreshAll();
 
             document.getElementById('addFeedback').textContent =
-                `✓ 已將「${newItem.route} - ${newItem.stopNameTc}」加入「${region.title}」`;
+                `✓ 已將「${newItem.route}（${newItem.stopNameTc} → ${newItem.destTc}）」加入「${region.title}」`;
         }
 
         function resetToDefault() {
@@ -573,21 +611,21 @@
             else input.placeholder = '輸入九巴線 (如 269D)';
         }
 
+
+
         function renderBusCardHtml(item, regionId, itemIndex, cardId) {
             let badgeClass = '';
             if (item.company === 'NLB') badgeClass = 'nlb';
             if (item.company === 'CTB') badgeClass = 'ctb';
             if (item.company === 'LRT') badgeClass = 'lrt';
 
-            const stopLabel = item.company === 'LRT' ? `輕鐵站：${item.stopNameTc}` : `車站：${item.stopNameTc}`;
-
             return `
         <div class="bus-card" id="card-${cardId}">
           <div class="card-top">
             <div class="route-badge ${badgeClass}">${item.route}</div>
-            <div class="stop-details">
-              <div class="dest-name">往 ${item.destTc}</div>
-              <div class="stop-name">${stopLabel}</div>
+            <div class="route-direction">
+              <div class="stop-from">${item.stopNameTc}</div>
+              <div class="dest-to">→ ${item.destTc}</div>
             </div>
           </div>
           <div class="card-bottom">
@@ -684,8 +722,8 @@
 
             const nextTrains = matchedTrains.slice(1, 3).map(t => (t.mins === 0 ? t.timeText : `${t.mins}分鐘`));
             const nextHtml = nextTrains.length > 0
-                ? `${platTag} ｜ 再下一班：${nextTrains.join('、')}`
-                : `${platTag}（終點：${first.destCh}）`;
+                ? `${nextTrains.join('、')}`
+                : `（終點：${first.destCh}）`;
 
             box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
         }
@@ -717,7 +755,7 @@
 
             const rmk = validEtas[0].rmk_tc ? `（${validEtas[0].rmk_tc}）` : '';
             const nextHtml = nextMins.length > 0
-                ? `再下一班：${nextMins.join('、')}${rmk}`
+                ? `${nextMins.join('、')}${rmk}`
                 : (validEtas[0].rmk_tc || '尾班車');
 
             box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
@@ -756,7 +794,7 @@
 
             const statusNote = arrivals[0].noGps ? '（預定班次）' : '';
             const nextHtml = nextMins.length > 0
-                ? `再下一班：${nextMins.join('、')} ${statusNote}`
+                ? `${nextMins.join('、')} ${statusNote}`
                 : (statusNote || '尾班車');
 
             box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
@@ -788,7 +826,7 @@
             });
 
             const nextHtml = nextMins.length > 0
-                ? `再下一班：${nextMins.join('、')}`
+                ? `${nextMins.join('、')}`
                 : (validEtas[0].rmk_tc || '尾班車');
 
             box.innerHTML = `${firstHtml}<div class="eta-next">${nextHtml}</div>`;
@@ -899,7 +937,6 @@
             }
         }
 
-        // 輕鐵選定車站後選擇方向過濾並直接加入
         function selectLrtStop(route, stopId, stopNameTc) {
             const resultBox = document.getElementById('searchResult');
             const commonDests = ['元朗', '天逸', '友愛', '屯門碼頭', '三聖', '雙向全部列車'];
