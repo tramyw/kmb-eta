@@ -124,10 +124,43 @@
             background: var(--region-bg);
             border: 2px solid var(--border);
             border-radius: 14px;
-            padding: 14px 16px;
+            padding: 12px 16px;
             font-size: 24px;
             font-weight: 900;
             margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .region-title-text {
+            flex: 1;
+            min-width: 0;
+            word-break: break-word;
+        }
+
+        .region-edit-actions {
+            display: none;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        body.edit-mode .region-edit-actions {
+            display: flex;
+        }
+
+        .region-action-btn {
+            padding: 6px 10px;
+            font-size: 14px;
+            font-weight: 800;
+            border-radius: 8px;
+        }
+
+        .region-action-btn.danger {
+            background: #ff3b30;
+            color: #ffffff;
+            border: none;
         }
 
         .card-list {
@@ -200,15 +233,12 @@
         }
 
         .dest-to {
-
             font-size: 16px;
             font-weight: 600;
             color: var(--sub);
             line-height: 1.2;
             word-break: break-word;
         }
-
-
 
         .card-bottom {
             text-align: right;
@@ -309,6 +339,15 @@
             color: var(--sub);
         }
 
+        .new-region-box {
+            margin-top: 8px;
+            display: none;
+        }
+
+        .new-region-box.show {
+            display: block;
+        }
+
         .search-row {
             display: flex;
             gap: 8px;
@@ -340,12 +379,6 @@
 
         .search-row button {
             flex-shrink: 0;
-        }
-
-        .url-input {
-            text-transform: none;
-            font-size: 15px;
-            font-weight: 600;
         }
 
         .step-list {
@@ -414,16 +447,15 @@
             <h2>新增常用路線與車站</h2>
 
             <div class="field-group">
-                <label class="field-label" for="targetRegionSelect">1. 選擇要加入的分區</label>
-                <select id="targetRegionSelect">
-                    <option value="yuen-long">常用</option>
-                    <option value="shenzhen">往深圳</option>
-                    <option value="airport">往機場</option>
-                </select>
+                <label class="field-label" for="targetRegionSelect">1. 選擇要加入的分區（或新增分區）</label>
+                <select id="targetRegionSelect" onchange="onTargetRegionChange()"></select>
+                <div class="new-region-box" id="newRegionBox">
+                    <input type="text" id="newRegionNameInput" placeholder="輸入新分區名稱（例如：往元朗、覆診）" style="text-transform:none;" />
+                </div>
             </div>
 
             <div class="field-group">
-                <label class="field-label">3. 選擇交通工具與輸入路線號碼</label>
+                <label class="field-label">2. 選擇交通工具與輸入路線號碼</label>
                 <div class="search-row">
                     <select id="companySelect" onchange="onCompanyChange()">
                         <option value="KMB" selected>九巴</option>
@@ -451,9 +483,8 @@
         const CTB_API = 'https://rt.data.gov.hk/v2/transport/citybus';
         const LRT_API = 'https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule';
         const THEME_KEY = 'bus_dark_mode_region_v4';
-        const STORAGE_KEY = 'bus_saved_regions_v2';
+        const STORAGE_KEY = 'bus_saved_regions_v1';
 
-        // 常用輕鐵車站代碼表（天水圍、元朗及屯門主要轉車站）
         const LRT_STOPS = [
             { id: '480', name: '天富站' },
             { id: '460', name: '天悅站' },
@@ -480,7 +511,6 @@
             { id: '280', name: '市中心站' }
         ];
 
-        // 預設路線清單（帶有 url 欄位的卡片在點按時會開啟該外部連結）
         const DEFAULT_REGION_CONFIG = [
             {
                 id: 'yuen-long',
@@ -530,7 +560,7 @@
         function loadRegions() {
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-                if (Array.isArray(saved) && saved.length > 0) return saved;
+                if (Array.isArray(saved)) return saved;
             } catch (e) { }
             return JSON.parse(JSON.stringify(DEFAULT_REGION_CONFIG));
         }
@@ -541,6 +571,44 @@
 
         function saveRegions() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(regionConfig));
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 動態同步新增面板的分區下拉選單
+        function renderTargetRegionSelect(selectedId) {
+            const select = document.getElementById('targetRegionSelect');
+            if (!select) return;
+
+            const optionsHtml = regionConfig.map(r =>
+                `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`
+            ).join('');
+
+            select.innerHTML = optionsHtml + `<option value="__NEW__">＋ 新增其他分區...</option>`;
+
+            if (selectedId && (selectedId === '__NEW__' || regionConfig.some(r => r.id === selectedId))) {
+                select.value = selectedId;
+            } else if (regionConfig.length === 0) {
+                select.value = '__NEW__';
+            }
+            onTargetRegionChange();
+        }
+
+        function onTargetRegionChange() {
+            const select = document.getElementById('targetRegionSelect');
+            const newBox = document.getElementById('newRegionBox');
+            if (select.value === '__NEW__') {
+                newBox.classList.add('show');
+            } else {
+                newBox.classList.remove('show');
+            }
         }
 
         if (localStorage.getItem(THEME_KEY) === 'true') {
@@ -562,9 +630,48 @@
             document.getElementById('editModeBtn').textContent = isEdit ? '完成管理' : '管理／刪除';
         }
 
+        // 修改分區名稱
+        function renameRegion(regionId) {
+            const region = regionConfig.find(r => r.id === regionId);
+            if (!region) return;
+            const nextTitle = prompt('請輸入新的分區名稱：', region.title);
+            if (nextTitle === null) return;
+            const trimmed = nextTitle.trim();
+            if (!trimmed) {
+                alert('分區名稱不能為空白');
+                return;
+            }
+            region.title = trimmed;
+            saveRegions();
+            renderTargetRegionSelect(document.getElementById('targetRegionSelect').value);
+            currentTargets = renderAllRegions();
+            refreshAll();
+        }
+
+        // 刪除整個分區及底下所有路線
+        function deleteRegion(regionId) {
+            const region = regionConfig.find(r => r.id === regionId);
+            if (!region) return;
+            const count = Array.isArray(region.items) ? region.items.length : 0;
+            const msg = count > 0
+                ? `確定要刪除「${region.title}」整個分區及裡面的 ${count} 條路線嗎？`
+                : `確定要刪除「${region.title}」分區嗎？`;
+            if (!confirm(msg)) return;
+
+            regionConfig = regionConfig.filter(r => r.id !== regionId);
+            saveRegions();
+            renderTargetRegionSelect();
+            currentTargets = renderAllRegions();
+            refreshAll();
+        }
+
         function deleteRouteItem(regionId, itemIndex) {
             const region = regionConfig.find(r => r.id === regionId);
             if (!region || !Array.isArray(region.items)) return;
+            const item = region.items[itemIndex];
+            if (item && !confirm(`確定要刪除「${item.route}（${item.stopNameTc} → ${item.destTc}）」嗎？`)) {
+                return;
+            }
             region.items.splice(itemIndex, 1);
             saveRegions();
             currentTargets = renderAllRegions();
@@ -572,15 +679,37 @@
         }
 
         function addRouteItemToRegion(newItem) {
-            const targetId = document.getElementById('targetRegionSelect').value;
-            const customUrl = document.getElementById('routeUrlInput').value.trim();
-            if (customUrl) {
-                newItem.url = customUrl;
+            const select = document.getElementById('targetRegionSelect');
+            let targetId = select.value;
+            let region = null;
+
+            if (targetId === '__NEW__') {
+                const newNameInput = document.getElementById('newRegionNameInput');
+                const newTitle = newNameInput.value.trim();
+                if (!newTitle) {
+                    alert('請先輸入新分區名稱！');
+                    newNameInput.focus();
+                    return;
+                }
+                // 若已有同名分區則直接合併加入，否則建立新分區
+                region = regionConfig.find(r => r.title === newTitle);
+                if (!region) {
+                    region = {
+                        id: 'region_' + Date.now(),
+                        title: newTitle,
+                        items: []
+                    };
+                    regionConfig.push(region);
+                }
+                newNameInput.value = '';
+            } else {
+                region = regionConfig.find(r => r.id === targetId);
             }
-            const region = regionConfig.find(r => r.id === targetId);
+
             if (!region) return;
             region.items.push(newItem);
             saveRegions();
+            renderTargetRegionSelect(region.id);
             currentTargets = renderAllRegions();
             refreshAll();
 
@@ -589,9 +718,10 @@
         }
 
         function resetToDefault() {
-            if (!confirm('確定要還原成預設的路線清單嗎？（你在手機上手動新增的路線將會清除）')) return;
+            if (!confirm('確定要還原成預設的路線清單嗎？（你在手機上手動新增的分區與路線將會清除）')) return;
             localStorage.removeItem(STORAGE_KEY);
             regionConfig = JSON.parse(JSON.stringify(DEFAULT_REGION_CONFIG));
+            renderTargetRegionSelect();
             currentTargets = renderAllRegions();
             refreshAll();
             document.getElementById('addFeedback').textContent = '已還原為預設路線清單';
@@ -606,8 +736,6 @@
             else input.placeholder = '輸入九巴線 (如 269D)';
         }
 
-
-
         function renderBusCardHtml(item, regionId, itemIndex, cardId) {
             let badgeClass = '';
             if (item.company === 'NLB') badgeClass = 'nlb';
@@ -617,10 +745,10 @@
             return `
         <div class="bus-card" id="card-${cardId}">
           <div class="card-top">
-            <div class="route-badge ${badgeClass}">${item.route}</div>
+            <div class="route-badge ${badgeClass}">${escapeHtml(item.route)}</div>
             <div class="route-direction">
-              <div class="stop-from">${item.stopNameTc}</div>
-              <div class="dest-to">→ ${item.destTc}</div>
+              <div class="stop-from">${escapeHtml(item.stopNameTc)}</div>
+              <div class="dest-to">→ ${escapeHtml(item.destTc)}</div>
             </div>
           </div>
           <div class="card-bottom">
@@ -628,7 +756,7 @@
               <div class="eta-main">載入中...</div>
             </div>
           </div>
-          <button class="del-btn" onclick="deleteRouteItem('${regionId}', ${itemIndex})">刪除</button>
+          <button class="del-btn" onclick="deleteRouteItem('${escapeHtml(regionId)}', ${itemIndex})">刪除</button>
         </div>
       `;
         }
@@ -637,6 +765,11 @@
             const container = document.getElementById('regionsContainer');
             const allTargets = [];
             cardCounter = 0;
+
+            if (regionConfig.length === 0) {
+                container.innerHTML = `<div class="empty-slot-hint" style="padding:18px 4px;">目前尚未有任何分區，請按下方「＋ 新增常用路線與車站」建立分區與路線。</div>`;
+                return allTargets;
+            }
 
             const html = regionConfig.map(region => {
                 const cards = (region.items || []).map((item, idx) => {
@@ -648,10 +781,14 @@
                 return `
           <section class="region-section">
             <div class="region-header">
-              <span>${region.title}</span>
+              <span class="region-title-text">${escapeHtml(region.title)}</span>
+              <div class="region-edit-actions">
+                <button class="region-action-btn" onclick="renameRegion('${escapeHtml(region.id)}')">改名</button>
+                <button class="region-action-btn danger" onclick="deleteRegion('${escapeHtml(region.id)}')">刪整區</button>
+              </div>
             </div>
             <div class="card-list">
-              ${cards || '<div class="empty-slot-hint">尚未填入路線，可按下方「＋ 新增常用路線與車站」加入</div>'}
+              ${cards || '<div class="empty-slot-hint">此分區尚無路線，可按下方「＋ 新增常用路線與車站」加入</div>'}
             </div>
           </section>
         `;
@@ -661,6 +798,7 @@
             return allTargets;
         }
 
+        renderTargetRegionSelect();
         let currentTargets = renderAllRegions();
 
         function formatMinutesFromDiffMs(diffMs) {
@@ -710,10 +848,9 @@
             }
 
             const first = matchedTrains[0];
-            const platTag = `${first.platId}號月台`;
             const firstHtml = first.mins === 0
                 ? `<div class="eta-main" style="font-size:34px;">${first.timeText}</div>`
-                : `<div class="eta-main">${first.mins}<span>分鐘</span></div>`;
+                : `<div class="eta-main">${first.mins}<span>分鐘後到</span></div>`;
 
             const nextTrains = matchedTrains.slice(1, 3).map(t => (t.mins === 0 ? t.timeText : `${t.mins}分鐘`));
             const nextHtml = nextTrains.length > 0
@@ -741,7 +878,7 @@
             const first = formatMinutesFromDiffMs(new Date(validEtas[0].eta) - now);
             const firstHtml = first === '即將到達'
                 ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
-                : `<div class="eta-main">${first}<span>分鐘</span></div>`;
+                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
 
             const nextMins = validEtas.slice(1, 3).map(e => {
                 const m = formatMinutesFromDiffMs(new Date(e.eta) - now);
@@ -780,7 +917,7 @@
             const first = formatMinutesFromDiffMs(arrivals[0].time - now);
             const firstHtml = first === '即將到達'
                 ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
-                : `<div class="eta-main">${first}<span>分鐘</span></div>`;
+                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
 
             const nextMins = arrivals.slice(1, 3).map(a => {
                 const m = formatMinutesFromDiffMs(a.time - now);
@@ -813,7 +950,7 @@
             const first = formatMinutesFromDiffMs(new Date(validEtas[0].eta) - now);
             const firstHtml = first === '即將到達'
                 ? `<div class="eta-main" style="font-size:34px;">即將到達</div>`
-                : `<div class="eta-main">${first}<span>分鐘</span></div>`;
+                : `<div class="eta-main">${first}<span>分鐘後到</span></div>`;
 
             const nextMins = validEtas.slice(1, 3).map(e => {
                 const m = formatMinutesFromDiffMs(new Date(e.eta) - now);
