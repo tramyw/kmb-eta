@@ -450,7 +450,8 @@
                 <label class="field-label" for="targetRegionSelect">1. 選擇要加入的分區（或新增分區）</label>
                 <select id="targetRegionSelect" onchange="onTargetRegionChange()"></select>
                 <div class="new-region-box" id="newRegionBox">
-                    <input type="text" id="newRegionNameInput" placeholder="輸入新分區名稱（例如：往元朗、覆診）" style="text-transform:none;" />
+                    <input type="text" id="newRegionNameInput" placeholder="輸入新分區名稱（例如：往元朗、覆診）"
+                        style="text-transform:none;" />
                 </div>
             </div>
 
@@ -552,7 +553,15 @@
                         destTc: '機場(地面運輸中心)',
                         stopId: '65181866025B5605',
                         stopNameTc: '天富總站'
-                    },
+                    }, {
+                        company: 'KMB',
+                        route: 'NA37',
+                        bound: 'O',
+                        serviceType: '1',
+                        destTc: '國泰城',
+                        stopId: '請從下方 API 取得對應 stop_id',
+                        stopNameTc: '天富苑欣富閣'
+                    }
                 ]
             }
         ];
